@@ -8,6 +8,32 @@
   var PRODUCTS = window.JO_PRODUCTS || [];
   var CART_KEY = 'jo_cart_v1';
   var ORDERS_KEY = 'jo_orders_v1';
+  var PAY_KEY = 'jo_pay_v1';
+
+  /* طرق الدفع — للعرض بس دلوقتي، مفيش أي مبلغ بيتخصم على الموقع */
+  var PAY = {
+    cod: {
+      label: 'الدفع عند الاستلام',
+      note: 'هتدفع كاش للمندوب لما الطلب يوصلك. مفيش أي دفع على الموقع.',
+      tag: ''
+    },
+    instapay: {
+      label: 'InstaPay',
+      note: 'هنبعتلك بيانات التحويل على واتساب، والمحل يأكد التحويل قبل ما يخرج الطلب. التحويل لسه مش متفعّل على الموقع.',
+      tag: ' (تحت التفعيل)'
+    },
+    vodafone: {
+      label: 'فودافون كاش',
+      note: 'هنبعتلك رقم محفظة المحل على واتساب، والمحل يأكد التحويل قبل ما يخرج الطلب. التحويل لسه مش متفعّل على الموقع.',
+      tag: ' (تحت التفعيل)'
+    },
+    card: {
+      label: 'كارت (فيزا / ماستركارد)',
+      note: 'الدفع بالكارت لسه مش متفعّل. متكتبش بيانات كارتك على الموقع — المحل هيكلمك لو حب يفعّله.',
+      tag: ' (تحت التفعيل)'
+    }
+  };
+  function payInfo(key) { return PAY[key] || PAY.cod; }
 
   var byId = {};
   PRODUCTS.forEach(function (p) { byId[p.id] = p; });
@@ -442,6 +468,35 @@
     }
   }
 
+  /* ---------------- payment picker ---------------- */
+  function paySelected() {
+    var on = $('[data-pay-group] .pay-opt.is-on');
+    var key = on ? on.getAttribute('data-pay') : '';
+    return PAY[key] ? key : 'cod';
+  }
+  function setPay(key, remember) {
+    key = PAY[key] ? key : 'cod';
+    $$('[data-pay-group] .pay-opt').forEach(function (b) {
+      var isOn = b.getAttribute('data-pay') === key;
+      b.classList.toggle('is-on', isOn);
+      b.setAttribute('aria-checked', isOn ? 'true' : 'false');
+    });
+    var note = $('[data-pay-note]');
+    if (note) note.textContent = payInfo(key).note;
+    if (remember) write(PAY_KEY, key);
+  }
+  function initPayPicker() {
+    var group = $('[data-pay-group]');
+    if (!group) return;
+    $$('.pay-opt', group).forEach(function (b) {
+      b.addEventListener('click', function () { setPay(b.getAttribute('data-pay'), true); });
+      b.addEventListener('keydown', function (e) {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setPay(b.getAttribute('data-pay'), true); }
+      });
+    });
+    setPay(read(PAY_KEY, 'cod'), false);
+  }
+
   function initCheckout() {
     var form = $('[data-checkout]');
     if (!form) return;
@@ -465,6 +520,8 @@
       var sub = cartSubtotal();
       var fee = sub < (STORE.freeDeliveryFrom || 1e9) ? (STORE.deliveryFee || 0) : 0;
       var no = 'JO-' + String(Date.now()).slice(-6);
+      var pay = paySelected();
+      var pay_ = payInfo(pay);
       var lines = items.map(function (l, i) {
         var p = byId[l.id];
         return (i + 1) + '. ' + p.title + ' × ' + l.qty + ' = ' + money(p.price * l.qty);
@@ -475,6 +532,7 @@
         'الموبايل: ' + phone + '\n' +
         'العنوان: ' + address + '\n' +
         (notes ? 'ملاحظات: ' + notes + '\n' : '') +
+        'طريقة الدفع: ' + pay_.label + pay_.tag + '\n' +
         '----------------\n' + lines + '\n' +
         '----------------\n' +
         'الإجمالي: ' + money(sub + fee) + (fee ? ' (منها توصيل ' + money(fee) + ')' : ' (توصيل مجاني)');
@@ -488,6 +546,7 @@
         address: address,
         notes: notes,
         total: sub + fee,
+        payment: pay,
         status: 'sent',
         items: items.map(function (l) {
           var p = byId[l.id];
@@ -520,6 +579,8 @@
         '<div class="order-top"><div><div class="order-id">' + o.no + '</div>' +
         '<div class="order-date">' + date + ' · ' + o.items.reduce(function (s, i) { return s + i.qty; }, 0) + ' قطعة</div></div>' +
         '<span class="status">اتبعت على واتساب</span></div>' +
+        '<div class="order-pay"><span class="pay-chip">' + payInfo(o.payment).label + '</span>' +
+        (payInfo(o.payment).tag ? '<span class="pay-chip pay-chip-demo">' + payInfo(o.payment).tag.replace(/[()]/g, '') + '</span>' : '') + '</div>' +
         '<div class="order-items">' + o.items.map(function (i) { return '<div>' + i.title + ' × ' + i.qty + '</div>'; }).join('') + '</div>' +
         '<div class="order-foot"><b>' + money(o.total) + '</b>' +
         '<a class="link-arrow" href="track.html?no=' + o.no + '">تتبع الطلب ←</a></div></div>';
@@ -551,6 +612,7 @@
       var current = 1;
       out.innerHTML = '<div class="order-card"><div class="order-top"><div class="order-id">' + order.no + '</div>' +
         '<span class="status">' + money(order.total) + '</span></div>' +
+        '<div class="order-date">طريقة الدفع: ' + payInfo(order.payment).label + payInfo(order.payment).tag + '</div>' +
         '<div class="timeline">' + steps.map(function (s, i) {
           return '<div class="tl-step' + (i <= current ? ' on' : '') + '"><span class="tl-dot">' + (i <= current ? '✓' : '') + '</span>' +
             '<div><b>' + s[0] + '</b><p>' + s[1] + '</p></div></div>';
@@ -579,7 +641,7 @@
       var orders = read(ORDERS_KEY, []);
       orders.unshift({
         no: no, date: new Date().toISOString(), name: name, phone: phone,
-        total: 0, status: 'sent',
+        total: 0, payment: 'cod', status: 'sent',
         items: [{ id: 0, title: want, qty: 1, price: 0 }]
       });
       write(ORDERS_KEY, orders.slice(0, 40));
@@ -662,6 +724,7 @@
     initShop();
     initProduct();
     renderCartPage();
+    initPayPicker();
     initCheckout();
     renderOrders();
     initTrack();

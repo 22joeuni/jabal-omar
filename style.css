@@ -515,3 +515,31 @@ ul { margin: 0; padding: 0; list-style: none; }
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* ---------- payment picker (checkout) ---------- */
+.pay-grid { display: grid; gap: 8px; grid-template-columns: 1fr; }
+@media (min-width: 520px) { .pay-grid { grid-template-columns: 1fr 1fr; } }
+.pay-opt {
+  display: flex; align-items: center; gap: 10px; text-align: right;
+  background: #fff; border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 11px 12px; min-height: 62px;
+  transition: border-color .2s var(--ease), box-shadow .2s var(--ease), background .2s var(--ease);
+}
+.pay-opt:hover { border-color: #d9c9b4; }
+.pay-opt.is-on { border-color: var(--accent); background: var(--accent-soft); }
+.pay-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pay-ico { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border-radius: 10px; background: var(--cream-2); color: var(--ink-2); }
+.pay-opt.is-on .pay-ico { background: #fff; color: var(--accent); }
+.pay-ico svg { width: 19px; height: 19px; }
+.pay-txt { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.pay-txt b { font-size: 14px; font-weight: 700; }
+.pay-txt small { font-size: 11.5px; color: var(--ink-3); line-height: 1.45; }
+.pay-opt.is-on .pay-txt small { color: var(--ink-2); }
+.pay-tick { width: 20px; height: 20px; flex: 0 0 20px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; color: transparent; background: #fff; }
+.pay-opt.is-on .pay-tick { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pay-tick svg { width: 12px; height: 12px; }
+.pay-note { font-size: 12.5px; color: var(--ink-2); background: #fff; border: 1px solid var(--line-2); border-radius: 12px; padding: 9px 12px; margin-top: 8px; }
+.pay-demo { font-size: 11.5px; color: var(--ink-3); margin-top: 6px; line-height: 1.6; }
+.pay-chip { display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--cream-2); color: var(--ink-2); border: 1px solid var(--line); }
+.pay-chip-demo { background: transparent; color: var(--ink-3); font-weight: 600; }
+.order-pay { display: flex; gap: 6px; flex-wrap: wrap; }

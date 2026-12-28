@@ -230,7 +230,7 @@
   var modal;
   function buildModal() {
     modal = el('div', 'modal');
-    modal.innerHTML = '<div class="scrim is-on" style="position:absolute;inset:0" data-close-modal></div>' +
+    modal.innerHTML = '<div class="modal-scrim" data-close-modal></div>' +
       '<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="qv-title">' +
       '<button class="modal-close" data-close-modal aria-label="إغلاق">' +
       '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>' +
